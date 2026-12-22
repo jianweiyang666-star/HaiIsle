@@ -83,13 +83,13 @@ public enum IslandTheme: String, Codable, CaseIterable, Identifiable, Sendable {
 
     public func pokeMessage(count: Int) -> String {
         let pool = [
-            "来口深烘美式，缓一下",
-            "推一下眼镜，灵感亮灯啦",
-            "小海现磨手冲中，稍等",
-            "指尖起飞，全力敲代码中",
-            "戴上耳机，听首歌松口气",
-            "伸个大懒腰，满血复活啦",
-            "差点打盹，扶眼镜继续盯"
+            "喝口热咖啡，淡定缓一缓",
+            "稍作思考，灵感瞬间亮灯啦",
+            "鼠标丝滑微操，效率拉满！",
+            "指尖起飞，专注写代码中",
+            "戴上耳机，随节拍松口气",
+            "伸个大懒腰，满血复活继续冲",
+            "差点打盹，瞬间清醒继续盯！"
         ]
         let idx = max(0, count - 1) % pool.count
         return pool[idx]
