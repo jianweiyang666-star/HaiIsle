@@ -43,17 +43,17 @@ enum SnapshotPreviewRenderer {
 
     private static var logoStatesMatrixView: some View {
         let moods: [(IslandMood, String)] = [
-            (.idle, "静置 · 低调待命"),
-            (.working, "活跃 · 滚轮流光波纹"),
-            (.attention, "暂停 · 微颤红点提示"),
-            (.done, "完工 · 翠绿流光星芒")
+            (.idle, "静置 · 复古像素休眠 zZ"),
+            (.working, "活跃 · 琥珀滚轮 + 像素光标"),
+            (.attention, "暂停 · 珊瑚红感叹号提示"),
+            (.done, "完工 · 翠绿对勾星芒")
         ]
         return VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("海屿 HaiIsle · 日常 4 态极简鼠标 Logo")
+                Text("海屿 HaiIsle · 16-bit 像素鼠标 4 态 Logo")
                     .font(.system(size: 19, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
-                Text("平时由一只极简纯白鼠标安静传达 AI 状态，点击召唤小海人物彩蛋")
+                Text("平时由一只复古 16-bit 像素无线鼠标安静传达 AI 状态，点击召唤像素小海彩蛋")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.white.opacity(0.60))
             }
@@ -185,15 +185,15 @@ enum SnapshotPreviewRenderer {
 
     private static var notchCompactShowcaseView: some View {
         let rows: [(String, IslandMood, Bool, Double)] = [
-            ("静置 · 极简待命纯白鼠标（零干扰）", .idle, false, 1.4),
-            ("活跃 · 暖琥珀发光滚轮 + 无线波纹", .working, false, 1.4),
-            ("暂停 · 微颤提示 + 珊瑚红心跳点", .attention, false, 0.16),
-            ("完工 · 翠绿滚轮流光 + 柔金星芒", .done, false, 1.4),
-            ("彩蛋 · 小海在刘海左框原位露脸客串", .working, true, 1.25)
+            ("静置 · 16-bit 像素休眠鼠标 zZ（零干扰）", .idle, false, 1.4),
+            ("活跃 · 暖琥珀像素滚轮 + 光标点击火花", .working, false, 1.4),
+            ("暂停 · 微颤提示 + 珊瑚红感叹号", .attention, false, 0.16),
+            ("完工 · 翠绿像素对勾 + 暖金星芒", .done, false, 1.4),
+            ("彩蛋 · 像素小海在刘海左框原位露脸客串", .working, true, 1.25)
         ]
 
         return VStack(alignment: .leading, spacing: 14) {
-            Text("海屿刘海栏常驻态 · 4 态极简鼠标 Logo")
+            Text("海屿刘海栏常驻态 · 16-bit 像素鼠标 & 像素小海")
                 .font(.system(size: 17, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
 

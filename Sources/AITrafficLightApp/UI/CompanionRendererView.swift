@@ -14,6 +14,7 @@ struct MascotActionSprites {
 
 enum CompanionSpriteStore {
     static let haiyuSprites: [IslandMood: NSImage] = loadSet(prefix: "haiyu")
+    static let haiyuMouseSprites: [IslandMood: NSImage] = loadSet(prefix: "haiyu_mouse")
     static let haiyuActions: MascotActionSprites = loadActionSet(prefix: "haiyu")
 
     static func avatarImage(for theme: IslandTheme = .haiyu) -> NSImage? {
@@ -23,6 +24,7 @@ enum CompanionSpriteStore {
 
     static func prewarmAll() {
         _ = haiyuSprites
+        _ = haiyuMouseSprites
         _ = haiyuActions
     }
 
@@ -490,7 +492,7 @@ struct CompanionRendererView: View {
         }
     }
 
-    // MARK: - 4-State Minimalist Pure-White Wireless Mouse Logo
+    // MARK: - 4-State 16-bit Pixel-Art Wireless Mouse Logo
 
     private func drawMinimalMouseLogo(
         ctx: inout GraphicsContext,
@@ -501,17 +503,23 @@ struct CompanionRendererView: View {
         mood: IslandMood,
         doneAge: Double
     ) {
-        let u = s / 36.0 // normalized unit scale (1.0 at 36pt)
+        let u = s / 36.0
 
-        // Restrained physical motion per mood (exact ZhiIsle cadence)
+        // Restrained physical motion per mood (matching ZhiIsle & CaiIsle cadence)
         var rattleRad: Double = 0
         var rattleX: CGFloat = 0
         var bobY: CGFloat = 0
+        var scaleX: CGFloat = 1.0
+        var scaleY: CGFloat = 1.0
         switch mood {
         case .idle:
-            bobY = 0
+            let breath = CGFloat(sin(t * 1.15))
+            bobY = breath * 0.25 * u
         case .working:
-            bobY = CGFloat(sin(t * 2.1)) * 0.45 * u
+            let wave = sin(t * 2.4)
+            bobY = CGFloat(wave) * 0.50 * u
+            scaleX = 1.0 + CGFloat(wave) * 0.014
+            scaleY = 1.0 - CGFloat(wave) * 0.012
         case .attention:
             let c = t.truncatingRemainder(dividingBy: 2.4)
             let pos = c < 0 ? c + 2.4 : c
@@ -521,18 +529,20 @@ struct CompanionRendererView: View {
                 rattleX = CGFloat(sin(pos * 42.0) * env) * 0.8 * u
             }
         case .done:
-            bobY = CGFloat(sin(t * 2.3)) * 0.55 * u
+            let bounce = sin(t * 2.3)
+            bobY = CGFloat(bounce) * 0.55 * u
+            scaleY = 1.0 + CGFloat(max(0, bounce)) * 0.018
         }
 
-        // Soft diffused mood backlight behind the pure-white sculpted mouse
-        let idleBreath = 0.045 + 0.025 * (0.5 + 0.5 * sin(t * 0.78))
+        // Soft diffused mood backlight behind the 16-bit pixel mouse
+        let idleBreath = 0.05 + 0.025 * (0.5 + 0.5 * sin(t * 0.78))
         let glowColor: Color = switch mood {
-        case .idle: Color.white.opacity(idleBreath)
-        case .working: Color(red: 1.0, green: 0.86, blue: 0.58).opacity(0.17)
-        case .attention: Color(red: 1.0, green: 0.38, blue: 0.40).opacity(0.22)
-        case .done: Color(red: 0.30, green: 0.88, blue: 0.62).opacity(0.20)
+        case .idle: Color(red: 0.62, green: 0.72, blue: 0.94).opacity(idleBreath)
+        case .working: Color(red: 1.0, green: 0.84, blue: 0.52).opacity(0.19)
+        case .attention: Color(red: 1.0, green: 0.38, blue: 0.40).opacity(0.24)
+        case .done: Color(red: 0.28, green: 0.90, blue: 0.62).opacity(0.21)
         }
-        let glowR = s * 0.45
+        let glowR = s * 0.47
         ctx.fill(
             Path(ellipseIn: CGRect(x: cx - glowR, y: cy - glowR * 0.86, width: glowR * 2, height: glowR * 1.72)),
             with: .radialGradient(
@@ -543,260 +553,58 @@ struct CompanionRendererView: View {
             )
         )
 
-        let mouseCenter = CGPoint(x: cx + rattleX, y: cy + 1.1 * u + bobY)
-        let mouseW: CGFloat = 13.6 * u
-        let mouseH: CGFloat = 18.2 * u
-        let topY = mouseCenter.y - mouseH * 0.5
-        let botY = mouseCenter.y + mouseH * 0.5
-        let splitY = topY + 7.2 * u
-
-        // Grounding minimalist desk hairline beneath mouse
-        var groundLine = Path()
-        groundLine.move(to: CGPoint(x: cx - 7.6 * u, y: botY + 1.55 * u))
-        groundLine.addLine(to: CGPoint(x: cx + 7.6 * u, y: botY + 1.55 * u))
-        ctx.stroke(
-            groundLine,
-            with: .color(Color.white.opacity(mood == .idle ? 0.17 : 0.32)),
-            style: StrokeStyle(lineWidth: max(0.8, 1.05 * u), lineCap: .round)
-        )
-
-        let idleDim = 0.58 + 0.06 * (0.5 + 0.5 * sin(t * 0.78))
-
-        ctx.drawLayer { mCtx in
-            mCtx.translateBy(x: mouseCenter.x, y: botY)
-            mCtx.rotate(by: .radians(rattleRad))
-            mCtx.translateBy(x: -mouseCenter.x, y: -botY)
-
-            // 1. Pure-white sculpted ergonomic mouse shell
-            let bodyRect = CGRect(x: mouseCenter.x - mouseW * 0.5, y: topY, width: mouseW, height: mouseH)
-            let bodyPath = Path(roundedRect: bodyRect, cornerRadii: RectangleCornerRadii(
-                topLeading: 6.1 * u,
-                bottomLeading: 6.7 * u,
-                bottomTrailing: 6.7 * u,
-                topTrailing: 6.1 * u
-            ))
-            let shellLeft: Color = (mood == .idle)
-                ? Color(white: 0.75).opacity(idleDim)
-                : Color(red: 0.99, green: 0.99, blue: 1.0)
-            let shellRight: Color = (mood == .idle)
-                ? Color(white: 0.55).opacity(idleDim)
-                : Color(red: 0.85, green: 0.86, blue: 0.89)
-            mCtx.fill(
-                bodyPath,
-                with: .linearGradient(
-                    Gradient(colors: [shellLeft, shellRight]),
-                    startPoint: CGPoint(x: bodyRect.minX, y: bodyRect.minY),
-                    endPoint: CGPoint(x: bodyRect.maxX, y: bodyRect.maxY)
-                )
-            )
-
-            // 2. Interior details clipped cleanly to the mouse shell
-            mCtx.drawLayer { innerCtx in
-                innerCtx.clip(to: bodyPath)
-
-                // Soft cylindrical left-side specular sheen on glossy white shell
-                let sheenRect = CGRect(x: bodyRect.minX + 1.5 * u, y: topY, width: 2.1 * u, height: mouseH)
-                innerCtx.fill(Path(sheenRect), with: .color(Color.white.opacity(mood == .idle ? 0.10 : 0.38)))
-
-                // Active left-click button semantic micro-tint (working amber tap / attention coral flash)
-                if mood == .working {
-                    let clickGlow = 0.10 + 0.12 * (0.5 + 0.5 * sin(t * 3.4))
-                    let leftBtnRect = CGRect(x: bodyRect.minX, y: topY, width: mouseW * 0.5, height: splitY - topY + 0.6 * u)
-                    innerCtx.fill(Path(leftBtnRect), with: .color(Color(red: 1.0, green: 0.78, blue: 0.36).opacity(clickGlow)))
-                } else if mood == .attention {
-                    let alertGlow = 0.14 + 0.12 * (0.5 + 0.5 * sin(t * 5.0))
-                    let leftBtnRect = CGRect(x: bodyRect.minX, y: topY, width: mouseW * 0.5, height: splitY - topY + 0.6 * u)
-                    innerCtx.fill(Path(leftBtnRect), with: .color(Color(red: 1.0, green: 0.38, blue: 0.40).opacity(alertGlow)))
-                }
-
-                // Refined dark T-split seam dividing Left-Click, Right-Click & Palm Rest
-                let seamColor = Color(red: 0.15, green: 0.16, blue: 0.19).opacity(mood == .idle ? 0.62 : 0.84)
-                var hSplit = Path()
-                hSplit.move(to: CGPoint(x: bodyRect.minX - 0.5 * u, y: splitY))
-                hSplit.addQuadCurve(
-                    to: CGPoint(x: bodyRect.maxX + 0.5 * u, y: splitY),
-                    control: CGPoint(x: mouseCenter.x, y: splitY + 1.15 * u)
-                )
-                innerCtx.stroke(hSplit, with: .color(seamColor), style: StrokeStyle(lineWidth: max(0.75, 0.98 * u)))
-
-                var vSplit = Path()
-                vSplit.move(to: CGPoint(x: mouseCenter.x, y: topY - 0.5 * u))
-                vSplit.addLine(to: CGPoint(x: mouseCenter.x, y: splitY + 0.55 * u))
-                innerCtx.stroke(vSplit, with: .color(seamColor), style: StrokeStyle(lineWidth: max(0.75, 0.98 * u)))
-
-                // Matte dark recessed center scroll-wheel housing + semantic status scroll wheel
-                let wheelHousingW = 3.0 * u
-                let wheelHousingH = 5.1 * u
-                let wheelCy = topY + 4.1 * u
-                let housingRect = CGRect(
-                    x: mouseCenter.x - wheelHousingW * 0.5,
-                    y: wheelCy - wheelHousingH * 0.5,
-                    width: wheelHousingW,
-                    height: wheelHousingH
-                )
-                innerCtx.fill(
-                    Path(roundedRect: housingRect, cornerRadius: wheelHousingW * 0.5),
-                    with: .color(Color(red: 0.14, green: 0.15, blue: 0.18).opacity(mood == .idle ? 0.78 : 0.96))
-                )
-
-                let wheelW = 1.72 * u
-                let wheelH = 3.65 * u
-                let wheelRect = CGRect(
-                    x: mouseCenter.x - wheelW * 0.5,
-                    y: wheelCy - wheelH * 0.5,
-                    width: wheelW,
-                    height: wheelH
-                )
-                let wheelColor: Color = switch mood {
-                case .idle: Color.white.opacity(0.30)
-                case .working: Color(red: 0.98, green: 0.78, blue: 0.42)
-                case .attention: Color(red: 1.0, green: 0.40, blue: 0.42)
-                case .done: Color(red: 0.32, green: 0.92, blue: 0.64)
-                }
-                if mood != .idle {
-                    let glowWheelRect = wheelRect.insetBy(dx: -1.15 * u, dy: -1.0 * u)
-                    innerCtx.fill(
-                        Path(roundedRect: glowWheelRect, cornerRadius: glowWheelRect.width * 0.5),
-                        with: .color(wheelColor.opacity(0.24))
-                    )
-                }
-                innerCtx.fill(
-                    Path(roundedRect: wheelRect, cornerRadius: wheelW * 0.5),
-                    with: .color(wheelColor)
-                )
-
-                // Live animated scrolling notch highlight on wheel during .working
-                if mood == .working {
-                    let scrollPos = (t * 1.1).truncatingRemainder(dividingBy: 1.0)
-                    let normPos = scrollPos < 0 ? scrollPos + 1.0 : scrollPos
-                    let tickY = wheelRect.minY + 0.55 * u + CGFloat(normPos) * (wheelRect.height - 1.1 * u)
-                    let tickRect = CGRect(x: mouseCenter.x - 0.52 * u, y: tickY - 0.38 * u, width: 1.04 * u, height: 0.76 * u)
-                    innerCtx.fill(
-                        Path(roundedRect: tickRect, cornerRadius: 0.38 * u),
-                        with: .color(Color.white.opacity(0.88))
-                    )
-                }
-
-                // Subtle status emblem dot centered cleanly in lower palm rest (mirrors ZhiIsle sleeve dot!)
-                let palmY = splitY + (botY - splitY) * 0.52
-                let dotPulse: CGFloat = (mood == .working || mood == .attention)
-                    ? CGFloat(1.0 + 0.09 * sin(t * (mood == .attention ? 5.0 : 3.0)))
-                    : 1.0
-                let palmDotR = 1.25 * u * dotPulse
-                let palmDotColor: Color = switch mood {
-                case .idle: Color(white: 0.34).opacity(0.45)
-                case .working: Color(red: 0.94, green: 0.70, blue: 0.28).opacity(0.86)
-                case .attention: Color(red: 0.98, green: 0.38, blue: 0.40).opacity(0.92)
-                case .done: Color(red: 0.24, green: 0.84, blue: 0.56).opacity(0.92)
-                }
-                innerCtx.fill(
-                    Path(ellipseIn: CGRect(x: mouseCenter.x - palmDotR, y: palmY - palmDotR, width: palmDotR * 2, height: palmDotR * 2)),
-                    with: .color(palmDotColor)
-                )
-
-                // Restrained champagne-gold diagonal specular shimmer sweep on completion
-                if mood == .done {
-                    let shimmerCycle: Double = 8.5
-                    let periodicPhase = (t.truncatingRemainder(dividingBy: shimmerCycle) + shimmerCycle).truncatingRemainder(dividingBy: shimmerCycle)
-                    let shimmerProgress: Double?
-                    if doneAge >= 0 && doneAge < 1.15 {
-                        shimmerProgress = doneAge / 1.15
-                    } else if periodicPhase < 1.05 {
-                        shimmerProgress = periodicPhase / 1.05
-                    } else {
-                        shimmerProgress = nil
-                    }
-                    if let sp = shimmerProgress {
-                        let eased = Self.smoothstep(sp)
-                        let bandCenterX = (bodyRect.minX - mouseW * 0.55) + CGFloat(eased) * (mouseW * 2.1)
-                        let bandW = mouseW * 0.42
-                        var sheen = Path()
-                        sheen.move(to: CGPoint(x: bandCenterX - bandW * 0.5 + 3.0 * u, y: topY))
-                        sheen.addLine(to: CGPoint(x: bandCenterX + bandW * 0.5 + 3.0 * u, y: topY))
-                        sheen.addLine(to: CGPoint(x: bandCenterX + bandW * 0.5 - 3.0 * u, y: botY))
-                        sheen.addLine(to: CGPoint(x: bandCenterX - bandW * 0.5 - 3.0 * u, y: botY))
-                        sheen.closeSubpath()
-                        let sheenAlpha = 0.42 * sin(sp * .pi)
-                        innerCtx.fill(
-                            sheen,
-                            with: .linearGradient(
-                                Gradient(colors: [
-                                    .clear,
-                                    Color(red: 1.0, green: 0.97, blue: 0.86).opacity(sheenAlpha),
-                                    .clear
-                                ]),
-                                startPoint: CGPoint(x: bandCenterX - bandW * 0.6, y: topY),
-                                endPoint: CGPoint(x: bandCenterX + bandW * 0.6, y: botY)
-                            )
-                        )
-                    }
-                }
-            }
+        guard let sprite = CompanionSpriteStore.haiyuMouseSprites[mood]
+            ?? CompanionSpriteStore.haiyuMouseSprites[.idle] else {
+            return
         }
 
-        // State-specific minimalist accents above/around the mouse
-        switch mood {
-        case .idle:
-            break
-
-        case .working:
-            // 2 silky expanding wireless/click wave arcs radiating gracefully above the mouse nose (0 -> peak -> 0, zero flicker)
-            for idx in 0..<2 {
-                let rawRise = (t * 0.58 + Double(idx) * 0.5).truncatingRemainder(dividingBy: 1.0)
-                let rise = rawRise < 0 ? rawRise + 1.0 : rawRise
-                let bell = pow(sin(rise * .pi), 1.35)
-                let alpha = bell * 0.72
-                if alpha > 0.02 {
-                    let r = (3.4 + CGFloat(rise) * 4.4) * u
-                    let arcCenter = CGPoint(x: mouseCenter.x, y: topY + 1.2 * u)
-                    var wave = Path()
-                    wave.addArc(
-                        center: arcCenter,
-                        radius: r,
-                        startAngle: .degrees(-136),
-                        endAngle: .degrees(-44),
-                        clockwise: false
-                    )
-                    ctx.stroke(
-                        wave,
-                        with: .color(Color(red: 1.0, green: 0.88, blue: 0.62).opacity(alpha)),
-                        style: StrokeStyle(lineWidth: max(0.85, 1.15 * u), lineCap: .round)
-                    )
-                }
-            }
-
-        case .attention:
-            // Apple-style heartbeat coral dot with soft expanding radar ring at top-right shoulder
-            let dotCenter = CGPoint(x: mouseCenter.x + mouseW * 0.54, y: topY + 0.6 * u)
+        // Subtle pulse ring behind top-right pixel `!` badge in .attention
+        if mood == .attention {
             let beatCycle = (t.truncatingRemainder(dividingBy: 1.65) + 1.65).truncatingRemainder(dividingBy: 1.65) / 1.65
-            let pulseBump: Double = beatCycle < 0.22
-                ? sin((beatCycle / 0.22) * .pi) * 0.16
-                : (beatCycle >= 0.28 && beatCycle < 0.48 ? sin(((beatCycle - 0.28) / 0.20) * .pi) * 0.10 : 0)
-            let dotR = 2.45 * u * CGFloat(1.0 + pulseBump)
-
-            let ringR = dotR * CGFloat(1.0 + beatCycle * 2.15)
-            let ringAlpha = pow(max(0, 1.0 - beatCycle), 1.85) * 0.46
+            let badgeCenter = CGPoint(x: cx + 7.2 * u + rattleX, y: cy - 6.8 * u + bobY)
+            let ringR = (3.4 + CGFloat(beatCycle) * 5.2) * u
+            let ringAlpha = pow(max(0, 1.0 - beatCycle), 1.8) * 0.44
             if ringAlpha > 0.02 {
                 ctx.stroke(
-                    Path(ellipseIn: CGRect(x: dotCenter.x - ringR, y: dotCenter.y - ringR, width: ringR * 2, height: ringR * 2)),
+                    Path(ellipseIn: CGRect(x: badgeCenter.x - ringR, y: badgeCenter.y - ringR, width: ringR * 2, height: ringR * 2)),
                     with: .color(Color(red: 1.0, green: 0.36, blue: 0.38).opacity(ringAlpha)),
                     style: StrokeStyle(lineWidth: max(0.75, 0.98 * u))
                 )
             }
+        }
 
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: dotCenter.x - dotR * 1.85, y: dotCenter.y - dotR * 1.85, width: dotR * 3.7, height: dotR * 3.7)),
-                with: .color(Color(red: 1.0, green: 0.34, blue: 0.36).opacity(0.24))
-            )
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: dotCenter.x - dotR, y: dotCenter.y - dotR, width: dotR * 2, height: dotR * 2)),
-                with: .color(Color(red: 1.0, green: 0.36, blue: 0.38))
-            )
+        let drawSide = s * (isCompactStage ? 0.94 : 0.86)
+        let center = CGPoint(x: cx + rattleX, y: cy - 0.8 * u + bobY)
+        CompanionSpriteStore.drawFluidSprite(
+            ctx: &ctx,
+            sprite: sprite,
+            center: center,
+            drawSide: drawSide,
+            scaleX: scaleX,
+            scaleY: scaleY,
+            tiltRad: rattleRad
+        )
 
-        case .done:
-            // 2 crisp twinkling completion sparkles flanking the mouse nose
-            drawMiniStar(ctx: &ctx, center: CGPoint(x: mouseCenter.x - 8.6 * u, y: topY - 1.4 * u), radius: 2.5 * u, color: Color(red: 1.0, green: 0.88, blue: 0.52), t: t * 1.05)
-            drawMiniStar(ctx: &ctx, center: CGPoint(x: mouseCenter.x + 8.8 * u, y: topY - 2.6 * u), radius: 2.3 * u, color: Color(red: 0.32, green: 0.90, blue: 0.64), t: t * 1.05 + 1.4)
+        // Subtle periodic celebratory glint sweep on completion
+        if mood == .done {
+            let shimmerCycle: Double = 8.5
+            let periodicPhase = (t.truncatingRemainder(dividingBy: shimmerCycle) + shimmerCycle).truncatingRemainder(dividingBy: shimmerCycle)
+            let sp: Double? = (doneAge >= 0 && doneAge < 1.1)
+                ? (doneAge / 1.1)
+                : (periodicPhase < 1.0 ? periodicPhase : nil)
+            if let sp {
+                let burstAlpha = sin(sp * .pi) * 0.22
+                let burstR = s * CGFloat(0.26 + 0.16 * sp)
+                ctx.fill(
+                    Path(ellipseIn: CGRect(x: cx - burstR, y: cy - burstR, width: burstR * 2, height: burstR * 2)),
+                    with: .radialGradient(
+                        Gradient(colors: [Color(red: 0.36, green: 0.96, blue: 0.68).opacity(burstAlpha), .clear]),
+                        center: CGPoint(x: cx, y: cy),
+                        startRadius: s * 0.04,
+                        endRadius: burstR
+                    )
+                )
+            }
         }
     }
 

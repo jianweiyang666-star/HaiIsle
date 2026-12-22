@@ -1265,38 +1265,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var menuBarMouseIcon: NSImage = {
         let size = NSSize(width: 18, height: 18)
         let img = NSImage(size: size, flipped: false) { _ in
-            NSColor.black.setFill()
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            ctx.saveGState()
+            // Angled 3/4 retro-pixel wireless mouse silhouette matching HaiIsle's 16-bit pixel mouse!
+            ctx.translateBy(x: 9.0, y: 9.0)
+            ctx.rotate(by: CGFloat(-32.0 * .pi / 180.0))
 
-            // 1. Sleek upright minimalist mouse capsule body
+            NSColor.black.setFill()
             let body = NSBezierPath(
-                roundedRect: NSRect(x: 3.7, y: 1.8, width: 10.6, height: 14.4),
-                xRadius: 5.3,
-                yRadius: 5.3
+                roundedRect: NSRect(x: -5.2, y: -7.1, width: 10.4, height: 14.2),
+                xRadius: 4.5,
+                yRadius: 4.5
             )
             body.fill()
 
-            // 2. Crisp carved T-split button seam + recessed scroll wheel cutout
-            if let ctx = NSGraphicsContext.current?.cgContext {
-                ctx.saveGState()
-                ctx.setBlendMode(.clear)
-
-                // Horizontal shoulder split separating click buttons from palm rest
-                ctx.fill(CGRect(x: 3.4, y: 9.75, width: 11.2, height: 0.95))
-
-                // Vertical center split between left & right mouse buttons
-                ctx.fill(CGRect(x: 8.52, y: 10.2, width: 0.96, height: 6.2))
-
-                // Bold recessed scroll wheel pill cutout
-                let wheelPath = CGPath(
-                    roundedRect: CGRect(x: 7.7, y: 11.15, width: 2.6, height: 3.55),
-                    cornerWidth: 1.3,
-                    cornerHeight: 1.3,
-                    transform: nil
-                )
-                ctx.addPath(wheelPath)
-                ctx.fillPath()
-                ctx.restoreGState()
-            }
+            ctx.setBlendMode(.clear)
+            // Crisp carved shoulder split + vertical click seam + recessed scroll wheel
+            ctx.fill(CGRect(x: -5.4, y: 0.85, width: 10.8, height: 1.0))
+            ctx.fill(CGRect(x: -0.5, y: 1.2, width: 1.0, height: 6.1))
+            let wheelPath = CGPath(
+                roundedRect: CGRect(x: -1.35, y: 2.25, width: 2.7, height: 3.45),
+                cornerWidth: 1.0,
+                cornerHeight: 1.0,
+                transform: nil
+            )
+            ctx.addPath(wheelPath)
+            ctx.fillPath()
+            ctx.restoreGState()
             return true
         }
         img.isTemplate = true
